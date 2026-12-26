@@ -22,6 +22,7 @@ App web para estudar probabilidades de Texas Hold'em. Sem instalação: https://
 
 - `visao.js`: acha as cartas no quadro, corrige a perspectiva e lê valor e naipe nos cantos com uma rede pequena, sem bibliotecas.
 - `modelo.js`: pesos da rede.
+- `teste-camera.html`: mostra cartas sorteadas no monitor para testar a leitura do celular e anotar os erros.
 - `treino/`: scripts que geram as cartas de treino, treinam a rede e medem o acerto. As imagens vêm de pacotes do npm (não incluídos aqui).
 
 A câmera exige HTTPS ou `localhost`. As cartas precisam estar separadas, inteiras no quadro e sobre um fundo mais escuro que elas. Cartas sobrepostas ainda não são lidas.
