@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Treino de poker</title>
-<meta name="claude:search" content="Calculadora e treino de probabilidades de Texas Hold'em, em português. A pessoa escolhe suas cartas e as da mesa e vê a chance de vitória, outs, pot odds e a distribuição de mãos; no modo treino, estima a chance e decide pagar ou desistir antes de ver a resposta. Mesa de feltro vinho com cartas brancas. Também: poker equity calculator, poker odds trainer.">
+<meta name="claude:search" content="Calculadora e treino de probabilidades de Texas Hold'em, em português. A pessoa aponta a câmera para as cartas, ou as escolhe na tela, e vê a chance de vitória, outs, pot odds e a distribuição de mãos; no modo treino, estima a chance e decide pagar ou desistir antes de ver a resposta. Mesa de feltro vinho com cartas brancas. Também: poker equity calculator, poker odds trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600&family=Zilla+Slab:wght@600;700&display=swap">
 <style>
@@ -51,14 +51,22 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .outs{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 12px}.outs span{background:#fff;color:#161114;border-radius:5px;padding:1px 7px;font-weight:600}.outs .r{color:var(--red)}
 .ver{font-size:19px;font-weight:600;line-height:1.35}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stats b{display:block;font:700 32px/1.1 "Zilla Slab",Georgia,serif}.stats span{font-size:14px;color:var(--soft)}
+.hr{display:flex;gap:14px;align-items:center}
+#cam{background:#000;padding-bottom:16px}#cam .act{margin:10px 0 0}#cmsg{padding-top:10px;font-weight:600}
+.view{position:relative;height:min(56vh,133vw);max-width:1120px;margin:auto}.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hud{position:absolute;left:12px;top:10px;background:#000000b8;border-radius:8px;padding:4px 12px;font:700 40px/1.1 "Zilla Slab",Georgia,serif;font-variant-numeric:tabular-nums}.hud:empty{display:none}
+.btn{flex:1 1 auto;min-height:44px;border-radius:8px;background:#ffffff1f;padding:0 14px;font-weight:600;display:grid;place-items:center;cursor:pointer}
+#foto{position:absolute;opacity:0;width:1px;height:1px}#foto:focus-visible+*,.btn:has(+#foto:focus-visible){outline:3px solid var(--gold)}
 @media(min-width:700px){.top{grid-template-columns:auto minmax(0,1fr);gap:36px;align-items:center}.card{width:clamp(50px,8vw,92px);font-size:clamp(23px,3.4vw,38px)}.rank{grid-template-columns:repeat(13,minmax(0,1fr))}.more{grid-template-columns:repeat(2,minmax(0,1fr))}.big{font-size:clamp(60px,11vw,120px)}}
 @media(min-width:1000px){#calc .more{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style></head><body>
 <header><div class="w"><h1>Treino de poker</h1><div class="seg"><button id="m-calc">Calcular</button><button id="m-train">Treinar</button></div></div></header>
 
 <main id="calc">
+<section id="cam" hidden><div class="view"><video id="vid" playsinline muted autoplay></video><canvas id="still" hidden></canvas><canvas id="over"></canvas><div class="hud" id="hud"></div></div>
+<div class="w"><p id="cmsg" role="status"></p><div class="act"><button id="cam-off">Fechar câmera</button><button id="cam-new">Nova mão</button><label class="btn" for="foto">Ler uma foto</label><input type="file" id="foto" accept="image/*"><button id="cam-save">Salvar imagem</button></div><p class="note">Cartas separadas, inteiras no quadro e sobre um fundo escuro. As imagens são lidas no próprio aparelho e não saem dele.</p></div></section>
 <section class="felt"><div class="w top">
-<div class="seats"><div><div class="lab">Mesa</div><div class="cards" id="board"></div></div><div><div class="lab">Suas cartas</div><div class="cards" id="hero"></div></div></div>
+<div class="seats"><div><div class="lab">Mesa</div><div class="cards" id="board"></div></div><div><div class="lab">Suas cartas</div><div class="hr"><div class="cards" id="hero"></div><button class="go" id="cam-on">Usar câmera</button></div></div></div>
 <div aria-live="polite" id="read"></div></div></section>
 <section class="pick"><div class="w"><div class="rank" id="rank"></div><div class="suit" id="suit"></div>
 <div class="act"><button id="undo">Desfazer</button><button id="del">Apagar carta</button><button id="rand">Sortear</button><button id="clear">Nova mão</button></div></div></section>
@@ -220,7 +228,7 @@ const outsHTML=(h,b)=>{
   [...new Set(o.map(x=>x.cat))].sort((a,b)=>b-a).map(c=>`<div>${NAMES[c]}</div><div class="outs">${o.filter(x=>x.cat===c).sort((a,b)=>b.c-a.c).map(x=>`<span class="${isR(x.c)?'r':''}">${lbl(x.c)}${S[x.c&3]}\uFE0E</span>`).join('')}</div>`).join('')+'<p class="note">Melhorar não garante a vitória: o adversário pode ter mão maior.</p>';
 };
 function drawRes(){
-  const b=board(),h=hero();
+  const b=board(),h=hero();$('hud').textContent=cur?pc(cur.eq):'';
   if(!cur){const m=h.length<2?'Escolha suas duas cartas.':b.length<3&&b.length>0?`Complete o flop: ${b.length===2?'falta 1 carta':'faltam 2 cartas'}.`:'Calculando…';
     $('read').innerHTML=`<div class="big">–</div><p class="note">${m}</p>`;$('cats').innerHTML='<p class="note">Aparece junto com o resultado.</p>';drawOdds();return}
   const r=cur,now=b.length?NAMES[E.cat(E.scoreCards([...h,...b]))]:null;
@@ -244,16 +252,19 @@ function calc(){
   $('opp').textContent=st.opp;$('opp-').disabled=st.opp<2;$('opp+').disabled=st.opp>7;
   drawCards();drawRes();save();
 }
+// Câmera: lê os quadros em segundo plano e só aceita uma carta vista em vários deles
+const cam={on:false,v:new Map(),no:new Set(),stream:null,wk:null,busy:false,id:0,want:false},LINE=.56,OK=.9,VOTES=3;
+const bar=c=>{if(cam.on&&c!==null){cam.no.add(c);cam.v.clear()}}; // carta que você corrigiu não volta sozinha nesta mão
 const push=()=>{hist.push([st.cards.slice(),st.sel]);if(hist.length>60)hist.shift()};
-const setCard=c=>{push();st.cards[st.sel]=c;rank=null;const n=st.cards.indexOf(null);if(n>=0)st.sel=n;calc()};
+const setCard=c=>{push();bar(st.cards[st.sel]);st.cards[st.sel]=c;rank=null;const n=st.cards.indexOf(null);if(n>=0)st.sel=n;calc()};
 const deal=n=>{const d=E.deck([]);for(let i=0;i<n;i++){const j=i+Math.floor(Math.random()*(d.length-i));[d[i],d[j]]=[d[j],d[i]]}return d.slice(0,n)};
 $('calc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.i){st.sel=+d.i;rank=null;drawCards();save();$('calc').querySelector(`[data-i="${d.i}"]`).focus()}
   else if(d.r){rank=+d.r;drawCards();$('rank').querySelector(`[data-r="${d.r}"]`).focus()}
   else if(d.s)setCard(rank*4+ +d.s)});
-$('undo').onclick=()=>{const h=hist.pop();if(h){[st.cards,st.sel]=h;rank=null;calc()}};
-$('del').onclick=()=>{push();st.cards[st.sel]=null;calc()};
-$('clear').onclick=()=>{push();st.cards=Array(7).fill(null);st.sel=0;rank=null;calc()};
+$('undo').onclick=()=>{const h=hist.pop();if(h){for(const c of st.cards)if(!h[0].includes(c))bar(c);[st.cards,st.sel]=h;rank=null;calc()}};
+$('del').onclick=()=>{push();bar(st.cards[st.sel]);st.cards[st.sel]=null;calc()};
+$('clear').onclick=()=>{push();cam.no.clear();cam.v.clear();st.cards=Array(7).fill(null);st.sel=0;rank=null;calc()};
 $('rand').onclick=()=>{push();const n=[2,5,6,7][Math.floor(Math.random()*4)];st.cards=[...deal(n),...Array(7-n).fill(null)];st.sel=n<7?n:0;rank=null;calc()};
 $('opp-').onclick=()=>{st.opp=Math.max(1,st.opp-1);calc()};$('opp+').onclick=()=>{st.opp=Math.min(8,st.opp+1);calc()};
 $('range').onchange=e=>{st.range=+e.target.value;calc()};
@@ -261,6 +272,47 @@ for(const k of['pot','call'])$(k).oninput=e=>{st[k]=e.target.value;drawOdds();sa
 addEventListener('keydown',e=>{if(st.mode!=='calc'||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName))return;
   const k=e.key.toUpperCase(),v=k==='1'||k==='0'?8:R.indexOf(k);if(k.length===1&&v>=0){rank=v;drawCards()}
   else if(e.key==='Backspace'&&st.cards[st.sel]!==null){e.preventDefault();$('del').onclick()}});
+
+const say=t=>{if($('cmsg').textContent!==t)$('cmsg').textContent=t};
+const grab=document.createElement('canvas'),gx=grab.getContext('2d',{willReadFrequently:true});
+function shoot(src,w,h,max){const k=Math.min(1,max/Math.max(w,h));grab.width=Math.round(w*k);grab.height=Math.round(h*k);gx.drawImage(src,0,0,grab.width,grab.height);
+  const d=gx.getImageData(0,0,grab.width,grab.height);cam.busy=true;cam.wk.postMessage({id:++cam.id,buf:d.data.buffer,width:d.width,height:d.height},[d.data.buffer])}
+function vision(){if(cam.wk)return;cam.wk=new Worker('visao.js');cam.wk.onerror=()=>{cam.busy=false;say('Não consegui carregar o leitor de cartas. Recarregue a página com internet.')};
+  cam.wk.onmessage=e=>{cam.busy=false;if(e.data.id!==cam.id||!cam.on)return;seen(e.data.r,cam.photo);if(!cam.photo)setTimeout(tick,60)}}
+function tick(){if(!cam.on||cam.photo||cam.busy)return;const v=$('vid');if(v.readyState<2||!v.videoWidth){setTimeout(tick,150);return}shoot(v,v.videoWidth,v.videoHeight,1280)}
+function seen(R,photo){
+  const W=grab.width,H=grab.height,ov=$('over'),x=ov.getContext('2d'),u=Math.max(W,H)/640;ov.width=W;ov.height=H;
+  x.strokeStyle='#ffd447';x.lineWidth=1.5*u;x.setLineDash([8*u,8*u]);x.beginPath();x.moveTo(0,H*LINE);x.lineTo(W,H*LINE);x.stroke();x.setLineDash([]);
+  x.font=`600 ${15*u}px "Work Sans",sans-serif`;x.fillStyle='#ffd447';x.textAlign='right';x.fillText('Mesa',W-10*u,H*LINE-8*u);x.fillText('Suas cartas',W-10*u,H*LINE+20*u);x.textAlign='center';
+  const now=new Set(),dup=new Set(),got=R.filter(r=>r.carta>=0&&r.p>=OK);
+  for(const r of got){const y=(r.q[0][1]+r.q[1][1]+r.q[2][1]+r.q[3][1])/4,k=(y>H*LINE?'h':'b')+r.carta;if([...now].some(n=>n.slice(1)===String(r.carta)))dup.add(r.carta);now.add(k)}
+  for(const r of R){const ok=got.includes(r)&&!dup.has(r.carta);x.strokeStyle=ok?'#ffd447':'#ffffff90';x.lineWidth=(ok?3:1.5)*u;x.beginPath();r.q.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke();
+    const cx=r.q.reduce((a,p)=>a+p[0],0)/4,cy=r.q.reduce((a,p)=>a+p[1],0)/4,t=ok?lbl(r.carta)+S[r.carta&3]+'\uFE0E':'?';x.font=`700 ${24*u}px "Zilla Slab",Georgia,serif`;const w=x.measureText(t).width+14*u;
+    x.fillStyle='#000c';x.fillRect(cx-w/2,cy-17*u,w,34*u);x.fillStyle=ok?'#ffd447':'#fff';x.fillText(t,cx,cy+8*u)}
+  for(const k of cam.v.keys())if(!now.has(k)){const n=cam.v.get(k)-1;n>0?cam.v.set(k,n):cam.v.delete(k)}
+  let full=false;const add=[];
+  for(const k of now){const c=+k.slice(1);if(dup.has(c))continue;const n=photo?VOTES:Math.min(5,(cam.v.get(k)||0)+1);cam.v.set(k,n);if(n<VOTES||st.cards.includes(c)||cam.no.has(c))continue;add.push([k[0],c])}
+  let pushed=false;for(const[z,c]of add){const i=st.cards.findIndex((v,i)=>v===null&&(z==='h'?i<2:i>1));if(i<0){full=true;continue}if(!pushed){push();pushed=true}st.cards[i]=c}
+  if(pushed){const n=st.cards.indexOf(null);if(n>=0)st.sel=n;rank=null;calc()}
+  const q=R.length-got.length;
+  say(full?'Há cartas novas na mesa. Toque em Nova mão para recomeçar.':dup.size?'Li a mesma carta duas vezes. Ajuste o ângulo.':!R.length?(photo?'Não achei cartas nesta foto. Tente com as cartas separadas e fundo escuro.':'Procurando cartas…'):q?`${got.length} de ${R.length} cartas lidas. Aproxime ou mude o ângulo para ler ${q===1?'a outra':'as outras'}.`:`${got.length} ${got.length===1?'carta lida':'cartas lidas'}.`);
+}
+function camOpen(){cam.on=true;$('cam').hidden=false;$('cam-on').hidden=true;vision()}
+async function camStart(){
+  camOpen();cam.photo=false;cam.want=true;$('still').hidden=true;$('vid').hidden=false;say('Abrindo a câmera…');
+  if(!navigator.mediaDevices?.getUserMedia){cam.want=false;say('Este navegador não libera a câmera aqui. Você ainda pode ler uma foto.');return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(!cam.want||cam.photo){s.getTracks().forEach(t=>t.stop());return}
+    cam.stream=s;$('vid').srcObject=s;await $('vid').play().catch(()=>{});navigator.wakeLock?.request('screen').then(l=>{if(cam.stream)cam.lock=l;else l.release()}).catch(()=>{});say('Procurando cartas…');cam.busy=false;tick()
+  }catch(e){cam.want=false;say(e.name==='NotAllowedError'?'A câmera está bloqueada. Libere a permissão nas configurações do navegador ou leia uma foto.':e.name==='NotFoundError'?'Não encontrei uma câmera. Você ainda pode ler uma foto.':'Não consegui abrir a câmera. Feche outros apps que a estejam usando e tente de novo.')}
+}
+function camHalt(){cam.stream?.getTracks().forEach(t=>t.stop());cam.stream=null;$('vid').srcObject=null;cam.lock?.release().catch(()=>{});cam.lock=null;cam.id++;cam.busy=false}
+function camStop(){cam.want=cam.on=false;camHalt();cam.v.clear();cam.no.clear();$('cam').hidden=true;$('cam-on').hidden=false;const o=$('over');o.width=o.width}
+$('cam-on').onclick=camStart;$('cam-off').onclick=camStop;$('cam-new').onclick=()=>$('clear').onclick();
+document.addEventListener('visibilitychange',()=>{if(!cam.want||cam.photo)return;if(document.hidden)camHalt();else camStart()});
+$('foto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;camOpen();cam.want=false;cam.photo=true;camHalt();say('Lendo a foto…');$('cam-on').hidden=false;
+  try{const b=await createImageBitmap(f);shoot(b,b.width,b.height,1600);const s=$('still');s.width=grab.width;s.height=grab.height;s.getContext('2d').drawImage(grab,0,0);s.hidden=false;$('vid').hidden=true}catch{say('Não consegui abrir essa imagem. Use JPEG ou PNG.')}};
+$('cam-save').onclick=()=>{if(!grab.width||!cam.id)return;grab.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cartas.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/jpeg',.92)};
 
 // Treino
 function newQ(){
@@ -294,7 +346,7 @@ $('guess').oninput=e=>{st.guess=+e.target.value;$('gv').textContent=st.guess+'%'
 $('t-call').onclick=()=>answer(true);$('t-fold').onclick=()=>answer(false);
 $('reset').onclick=e=>{if(e.target.textContent==='Zerar progresso')e.target.textContent='Toque de novo para confirmar';else{st.log=[];drawT()}};
 for(const k of['tstreet','topp'])$(k).onchange=e=>{st[k]=+e.target.value;if(!st.q.ans)newQ();else save()};
-function mode(m){st.mode=m;$('calc').hidden=m!=='calc';$('train').hidden=m!=='train';for(const x of['calc','train'])$('m-'+x).setAttribute('aria-pressed',x===m);if(m==='train'&&!st.q)newQ();save()}
+function mode(m){if(m!=='calc'&&cam.on)camStop();st.mode=m;$('calc').hidden=m!=='calc';$('train').hidden=m!=='train';for(const x of['calc','train'])$('m-'+x).setAttribute('aria-pressed',x===m);if(m==='train'&&!st.q)newQ();save()}
 $('m-calc').onclick=()=>mode('calc');$('m-train').onclick=()=>mode('train');
 
 function start(d){
